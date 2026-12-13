@@ -2,7 +2,13 @@
 name = "small-mrz-rs"
 version = "0.1.0"
 edition = "2024"
-description = "Rust ONNX Runtime + Axum serving prototype for small-mrz"
+description = "Lightweight CPU-first MRZ (TD1/TD2/TD3) detection, CRNN+CTC recognition, and ICAO 9303 validation using ONNX Runtime and Axum."
+license = "MIT"
+readme = "README.md"
+repository = "https://github.com/ManmohanMehra/small-mrz-rs"
+keywords = ["mrz", "ocr", "onnx", "passport", "icao-9303"]
+categories = ["computer-vision", "web-programming::http-server", "command-line-utilities"]
+exclude = ["models/*", "samples/*", "Dockerfile"]
 
 [dependencies]
 anyhow = "1"
@@ -12,3 +18,4 @@ ort = "2.0.0-rc.10"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+ureq = { version = "3", default-features = false, features = ["native-tls"] }

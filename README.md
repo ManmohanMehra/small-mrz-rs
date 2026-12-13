@@ -1,5 +1,6 @@
 # small-mrz-rs
 
+[![Crates.io](https://img.shields.io/crates/v/small-mrz-rs?color=orange)](https://crates.io/crates/small-mrz-rs)
 [![Python Package](https://img.shields.io/badge/Python%20%2F%20PyPI-small--mrz-blue)](https://github.com/ManmohanMehra/small-mrz)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
@@ -49,33 +50,41 @@ Measured on Apple Silicon CPU (`MRZ_ORT_THREADS=2`, same ONNX models, Dutch TD3 
 
 ## Quickstart
 
+### Install from crates.io (auto-caches ONNX models on first run)
 ```bash
-cargo build --release
+cargo install small-mrz-rs
+small-mrz-rs --image path/to/passport.jpg
 ```
 
-### 1. Single-Image CLI
+### Or Use as a Rust Library
 ```bash
-./target/release/small-mrz-rs --image path/to/passport.jpg
+cargo add small-mrz-rs
+```
+```rust
+use small_mrz_rs::{resolve_model_paths, MrzPipeline};
+
+let (det, rec) = resolve_model_paths()?;
+let pipeline = MrzPipeline::new(&det, &rec, 2)?;
+let result = pipeline.process_bytes(&std::fs::read("passport.jpg")?, None)?;
+println!("valid={} format={:?}", result.valid, result.regions.first().map(|r| &r.parse.mrz_format));
 ```
 
-### 2. HTTP Server (`axum`)
+### HTTP Server (`axum`) + Built-in Web UI
 ```bash
-PORT=8080 MRZ_ORT_THREADS=2 ./target/release/small-mrz-rs
+PORT=7860 MRZ_ORT_THREADS=2 small-mrz-rs
+# Open http://127.0.0.1:7860 in your browser, or call the REST API:
+curl -X POST http://127.0.0.1:7860/v1/mrz -F "file=@path/to/passport.jpg"
 ```
 
-```bash
-curl -X POST http://127.0.0.1:8080/v1/mrz -F "file=@path/to/passport.jpg"
-```
-
-### 3. Tests
+### Tests
 ```bash
 cargo test
 ```
 
-### 4. Docker
+### Docker
 ```bash
 docker build -t small-mrz-rs .
-docker run -p 8080:8080 small-mrz-rs
+docker run -p 7860:7860 small-mrz-rs
 ```
 
 ## License

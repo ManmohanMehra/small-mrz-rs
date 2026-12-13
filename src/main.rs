@@ -1,11 +1,5 @@
 //! Axum HTTP server (`GET /`, `GET /health`, `POST /v1/mrz`) + single-image CLI mode.
 
-mod detector;
-mod icao;
-mod pipeline;
-mod recognizer;
-mod rectify;
-
 use axum::{
     extract::{Multipart, Path as AxumPath, State},
     http::{header, StatusCode},
@@ -13,8 +7,8 @@ use axum::{
     routing::{get, post},
     Json, Router,
 };
-use pipeline::MrzPipeline;
 use serde_json::json;
+use small_mrz_rs::{resolve_model_paths, MrzPipeline};
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -23,14 +17,7 @@ const INDEX_HTML: &str = include_str!("index.html");
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     let args: Vec<String> = std::env::args().collect();
-    let det_path = PathBuf::from(
-        std::env::var("MRZ_DETECTOR_MODEL")
-            .unwrap_or_else(|_| "models/detector/mrz_yolo11n.onnx".into()),
-    );
-    let rec_path = PathBuf::from(
-        std::env::var("MRZ_RECOGNIZER_MODEL")
-            .unwrap_or_else(|_| "models/recognizer/mrz_crnn.onnx".into()),
-    );
+    let (det_path, rec_path) = resolve_model_paths()?;
     let threads: usize = std::env::var("MRZ_ORT_THREADS")
         .ok()
         .and_then(|v| v.parse().ok())
