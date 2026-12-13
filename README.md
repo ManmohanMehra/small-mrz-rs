@@ -1,8 +1,27 @@
 # small-mrz-rs
 
+[![Python Package](https://img.shields.io/badge/Python%20%2F%20PyPI-small--mrz-blue)](https://github.com/ManmohanMehra/small-mrz)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
 **High-throughput Rust ONNX Runtime + Axum server for [small-mrz](https://github.com/ManmohanMehra/small-mrz) — CPU-first MRZ detection, CRNN+CTC recognition, and deterministic ICAO 9303 validation (TD1, TD2, TD3).**
 
 Built as a companion systems-engineering server for the Python/PyPI [`small-mrz`](https://pypi.org/project/small-mrz/) package, using the exact same `15.9 MB` ONNX models (`mrz_yolo11n.onnx` + `mrz_crnn.onnx`) with zero Python runtime or GIL.
+
+---
+
+## What is an MRZ?
+
+The **Machine Readable Zone (MRZ)** is the 2–3 line monospaced text block at the bottom of passports, ID cards, and travel documents defined by **ICAO Doc 9303** (printed in OCR-B):
+
+| Format | Typical Application | Layout |
+|---|---|---|
+| **TD1** | National ID cards, residence permits | 3 lines × 30 characters |
+| **TD2** | Certain official travel documents | 2 lines × 36 characters |
+| **TD3** | Passports | 2 lines × 44 characters |
+
+Key numeric fields (**document number**, **date of birth**, **expiry date**) carry individual `7-3-1` mod-10 check digits, plus a **composite check digit** across combined fields (name and nationality do not have individual check digits). Check-digit validation is an error-detection mechanism confirming mathematical consistency with ICAO 9303 rules, not a guarantee of OCR perfection or document authenticity.
+
+`small-mrz-rs` runs detection, morphological deskew/segmentation, CRNN+CTC OCR, and ICAO 9303 validation in pure Rust + ONNX Runtime in **~20.7 ms** on CPU.
 
 ---
 

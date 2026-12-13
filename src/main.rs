@@ -1,4 +1,4 @@
-//! Axum HTTP server (`GET /health`, `POST /v1/mrz`) + single-image CLI mode.
+//! Axum HTTP server (`GET /`, `GET /health`, `POST /v1/mrz`) + single-image CLI mode.
 
 mod detector;
 mod icao;
@@ -7,9 +7,9 @@ mod recognizer;
 mod rectify;
 
 use axum::{
-    extract::{Multipart, State},
-    http::StatusCode,
-    response::IntoResponse,
+    extract::{Multipart, Path as AxumPath, State},
+    http::{header, StatusCode},
+    response::{Html, IntoResponse},
     routing::{get, post},
     Json, Router,
 };
@@ -17,6 +17,8 @@ use pipeline::MrzPipeline;
 use serde_json::json;
 use std::path::PathBuf;
 use std::sync::Arc;
+
+const INDEX_HTML: &str = include_str!("index.html");
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -48,18 +50,42 @@ async fn main() -> anyhow::Result<()> {
     let port: u16 = std::env::var("PORT")
         .ok()
         .and_then(|v| v.parse().ok())
-        .unwrap_or(8080);
+        .unwrap_or(7860);
 
     let app = Router::new()
+        .route("/", get(index_handler))
         .route("/health", get(health))
+        .route("/samples/{name}", get(sample_handler))
         .route("/v1/mrz", post(extract_mrz_handler))
         .with_state(pipeline);
 
-    let addr = format!("127.0.0.1:{port}");
+    let addr = format!("0.0.0.0:{port}");
     println!("small-mrz-rs listening on http://{addr}");
     let listener = tokio::net::TcpListener::bind(&addr).await?;
     axum::serve(listener, app).await?;
     Ok(())
+}
+
+async fn index_handler() -> Html<&'static str> {
+    Html(INDEX_HTML)
+}
+
+async fn sample_handler(AxumPath(name): AxumPath<String>) -> impl IntoResponse {
+    // Allowlist strictly plain specimen filenames to prevent path traversal.
+    if !matches!(
+        name.as_str(),
+        "specimen_td3_valid.jpg"
+            | "specimen_td1_valid.jpg"
+            | "specimen_td1_invalid.jpg"
+            | "specimen_non_mrz.jpg"
+    ) {
+        return (StatusCode::NOT_FOUND, [(header::CONTENT_TYPE, "text/plain")], Vec::new());
+    }
+    let path = PathBuf::from("samples").join(&name);
+    match std::fs::read(&path) {
+        Ok(bytes) => (StatusCode::OK, [(header::CONTENT_TYPE, "image/jpeg")], bytes),
+        Err(_) => (StatusCode::NOT_FOUND, [(header::CONTENT_TYPE, "text/plain")], Vec::new()),
+    }
 }
 
 async fn health() -> impl IntoResponse {
